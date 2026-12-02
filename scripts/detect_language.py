@@ -39,6 +39,7 @@ import sys
 _KANA = re.compile(r"[ぁ-ヿ]")
 # U+4E00–U+9FFF: CJK Unified Ideographs (Han). bash range `一-鿿`.
 _CJK = re.compile(r"[一-鿿]")
+_ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
 
 
 def detect_language(query: str) -> str:
@@ -47,6 +48,8 @@ def detect_language(query: str) -> str:
         return "en"
     if _CJK.search(query):  # Han ideographs, no kana -> ZH (Chinese)
         return "zh"
+    if _ARABIC.search(query):  # Arabic script -> AR (Arabic RTL)
+        return "ar"
     return "en"  # Latin / Hangul / other -> EN (international default)
 
 
