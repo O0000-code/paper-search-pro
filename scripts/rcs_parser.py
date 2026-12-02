@@ -39,6 +39,7 @@ VALID_FLAGS = {
     "recent_unindexed",
 }
 MIN_REASONING_LEN = 10
+_ARABIC_DIGITS_MAP = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 MAX_SHRINK_DEPTH = 4
 
 _FENCE_RE = re.compile(r"```(?:json)?\s*(\[.*?\]|\{.*?\})\s*```", re.DOTALL)
@@ -49,7 +50,7 @@ _STRICT_OBJ_RE = re.compile(
 )
 _TOLERANT_OBJ_RE = re.compile(
     r'paper_id["\']?\s*[:=]\s*["\']([^"\']+)["\'].*?'
-    r'rcs["\']?\s*[:=]\s*(\d+).*?'
+    r'rcs["\']?\s*[:=]\s*["\']?(\d+)["\']?.*?'
     r'reasoning["\']?\s*[:=]\s*["\']([^"\']{10,})["\']'
     r'(?:.*?flag["\']?\s*[:=]\s*(null|["\'][^"\']*["\']))?',
     re.DOTALL | re.IGNORECASE,
@@ -71,6 +72,7 @@ def parse_rcs_response(
     """
     if not input_papers:
         return []
+    llm_response = (llm_response or "").translate(_ARABIC_DIGITS_MAP)
 
     for layer_fn in (_layer1, _layer2, _layer3, _layer4, _layer5):
         parsed = layer_fn(llm_response, input_papers)
@@ -132,6 +134,10 @@ def _validate_objs(objs, input_papers: List[UnifiedPaperEntity]) -> Optional[Lis
         # Validate
         if pid not in valid_ids:
             return None
+        if isinstance(rcs, bool):
+            return None
+        if isinstance(rcs, str) and rcs.strip().isdigit():
+            rcs = int(rcs.strip())
         if not isinstance(rcs, int) or not (0 <= rcs <= 10):
             return None
         if not isinstance(reasoning, str) or len(reasoning) < MIN_REASONING_LEN:
